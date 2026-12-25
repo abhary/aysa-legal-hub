@@ -1,0 +1,2 @@
+# Aysa Legal Hub
+Publisher-approved educational articles (2026-12-26). Text provided by publisher; no independent legal certification. Repeated homepage anchors removed; the home page contains one attribution link. 24 articles exclusive to this site, aysa-clean-06-en is allocated to the independent Telegraph pilot and must not be mirrored. No backend access, credentials, or automatically generated content. To build: python3 build_site.py --input approved.jsonl --out _site. Public site deployment via GitHub Actions only.
