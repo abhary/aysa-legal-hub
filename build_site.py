@@ -19,6 +19,30 @@ class Plain(HTMLParser):
         if tag=="p":
             self.paras.append("".join(self.cur).strip()); self.cur=[]
     def handle_data(self,data): self.cur.append(data)
+class SafeArticle(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out=[]; self.stack=[]; self.links=0
+    def handle_starttag(self,tag,attrs):
+        if tag=="p" and not attrs and not self.stack:
+            self.out.append("<p>"); self.stack.append(tag)
+        elif tag=="a" and self.stack==["p"] and attrs==[("href","https://aysagroup.ir/")]:
+            self.out.append('<a href="https://aysagroup.ir/" rel="nofollow" title="Aysa Legal Group homepage">')
+            self.stack.append(tag); self.links+=1
+        else: raise ValueError("Unexpected article markup")
+    def handle_endtag(self,tag):
+        if not self.stack or self.stack.pop()!=tag: raise ValueError("Unbalanced markup")
+        self.out.append("</"+tag+">")
+    def handle_data(self,data):
+        if not self.stack and data.strip(): raise ValueError("Text outside article paragraph")
+        self.out.append(html.escape(data))
+    def handle_startendtag(self,tag,attrs): raise ValueError("Unexpected article markup")
+    def handle_comment(self,data): raise ValueError("Unexpected article comment")
+    def render(self,source):
+        self.feed(source); self.close()
+        if self.stack or self.links!=3: raise ValueError("Three exact publisher links required")
+        return "".join(self.out)
+
 def esc(s): return html.escape(str(s),quote=True)
 def load(path,preview):
     rows=[json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -62,7 +86,7 @@ def main():
     for k,items in bylang.items(): save(f"languages/{k}.html",LANG[k],f'<h1>{esc(LANG[k])}</h1>{cards(items,"../")}',k)
     for k,items in bytopic.items(): save(f"topics/{k}.html",GROUP[k],f'<h1>{esc(GROUP[k])}</h1>{cards(items,"../")}')
     for r in rows:
-        body=''.join(f'<p>{esc(p)}</p>' for p in r["paragraphs"])
+        body=SafeArticle().render(r["content_html"]) if not v.preview else ''.join(f'<p>{esc(p)}</p>' for p in r["paragraphs"])
         sources='' if v.preview or not r.get("sources") else '<h2>Sources</h2><ul>'+''.join(f'<li><a href="{esc(x)}">{esc(x)}</a></li>' for x in r["sources"])+'</ul>'
         meta='' if v.preview else f'<p class="badge">Jurisdiction: {esc(r["jurisdiction"])} · Publisher approval: {esc(r["reviewed_on"])} · No independent legal certification</p>'
         save(f'articles/{r["id"]}.html',r["title"],f'<article><h1>{esc(r["title"])}</h1>{meta}{body}{sources}</article>',r["lang"])
@@ -74,4 +98,5 @@ def main():
     (out/"llms.txt").write_text("# Aysa Legal Hub\n\n"+("Editorial preview; not for public reuse or indexing.\n" if v.preview else "\n".join(f'- [{r["title"]}]({base}articles/{r["id"]}.html)' for r in rows)+"\n"),encoding="utf-8")
     print(f"{len(rows)} articles, {len(bylang)} language pages, {len(bytopic)} topic pages, {len(pagepaths)} HTML files; preview={v.preview}")
 if __name__=="__main__": main()
+
 
