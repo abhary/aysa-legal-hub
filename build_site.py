@@ -82,6 +82,24 @@ def main():
     nav='<nav>'+''.join(f'<a href="languages/{k}.html">{esc(LANG[k])} ({len(items)})</a>' for k,items in bylang.items())+'</nav>'
     topics='<nav>'+''.join(f'<a href="topics/{k}.html">{esc(GROUP[k])}</a>' for k in bytopic)+'</nav>'
     brand='<p><a rel="nofollow" href="https://aysagroup.ir/">Aysa Legal Group</a></p>' if not v.preview else ''
+    if not v.preview:
+        fields = ["شناسه قرارداد و شماره تغییر", "تاریخ درخواست و نام درخواست‌کننده", "شماره بند و متن پیشین", "متن پیشنهادی و نسخه پیوست", "اثر بر مبلغ، واحد پول و پرداخت", "اثر بر تحویل و وابستگی‌ها", "وضعیت، مسئول پیگیری و موعد بازبینی", "مرجع تصمیم، تاریخ اجرا و نشانی سند نهایی"]
+        form = ''.join(f'<label>{label}<textarea rows="2" autocomplete="off"></textarea></label>' for label in fields)
+        save("tools/amendments.html", "دفتر ثبت تغییرات قرارداد", '''<article>
+<style>textarea[hidden]{display:none}textarea{display:block;width:100%;box-sizing:border-box;font:inherit;border:1px solid #8798a0;border-radius:6px;margin:.3rem 0 1rem;padding:.4rem}label{display:block;break-inside:avoid}button{padding:.6rem 1rem;font:inherit;cursor:pointer} @media print{header,button,details,footer,.hint{display:none}main,article{margin:0;padding:0}textarea{height:auto;overflow:visible}body{font-size:11pt;color:black}label{margin-bottom:10pt}pre{white-space:pre-wrap;overflow-wrap:anywhere;min-height:2em;border-bottom:1px solid #888;font:inherit;margin:0}}</style>
+<h1>دفتر ثبت تغییرات قرارداد</h1>
+<p>برای هر تغییر یک برگه بسازید. پیشنهاد را با تصمیم نهایی جداگانه ثبت کنید. این برگه برای پیگیری داخلی است و جای الحاقیه را نمی‌گیرد.</p>
+<details open><summary>نمونه فرضی از یک سفارش چاپ</summary>
+<p>سفارش ۲۷، تغییر ۰۲ • واحد فروش در ۱۲ مهر خواسته است تیراژ بند ۴ از ۴۰۰ به ۵۰۰ نسخه برسد. با قیمت پیشنهادی هر نسخه ۸۰ هزار تومان، هزینه اضافی ۸ میلیون تومان می‌شود. چاپخانه تحویل ۲۰ مهر را به ۲۲ مهر موکول کرده است.</p>
+<p>وضعیت را «در انتظار تصمیم» بگذارید. مسئول خرید تا ۱۴ مهر امکان تحویل را بررسی می‌کند. تا وقتی سند تصمیم در دسترس نیست، خانه تاریخ اجرا را «مشخص نشده» بنویسید. در تغییر بعدی، متن مبنا را از آخرین نسخه تأییدشده بردارید.</p></details>
+<p class="hint">از شناسه مستعار استفاده کنید. این صفحه داده‌ها را به سرور نمی‌فرستد. پیش از بستن صفحه با گزینه چاپ، نسخه PDF بگیرید.</p>
+''' + form + '''<button onclick="window.print()">چاپ یا ذخیره PDF</button>
+<script>
+window.onbeforeprint=()=>document.querySelectorAll('textarea').forEach(t=>{if(t.hidden)return;let p=document.createElement('pre');p.textContent=t.value||' ';t.after(p);t.hidden=true});
+window.onafterprint=()=>document.querySelectorAll('textarea').forEach(t=>{if(t.hidden)t.nextElementSibling.remove();t.hidden=false});
+</script>
+<p>تهیه‌کننده • <a rel="nofollow" href="https://aysagroup.ir/">گروه حقوقی آیسا</a></p></article>''', "fa")
+        brand += '<p lang="fa" dir="rtl"><a href="tools/amendments.html">دفتر ثبت تغییرات قرارداد و فرم چاپی</a></p>'
     save("index.html","Legal reading library",f'<h1>Legal reading library</h1><p>Browse by language or commercial law subject.</p>{brand}<h2>Languages</h2>{nav}<h2>Subjects</h2>{topics}{cards(rows,"")}')
     for k,items in bylang.items(): save(f"languages/{k}.html",LANG[k],f'<h1>{esc(LANG[k])}</h1>{cards(items,"../")}',k)
     for k,items in bytopic.items(): save(f"topics/{k}.html",GROUP[k],f'<h1>{esc(GROUP[k])}</h1>{cards(items,"../")}')
